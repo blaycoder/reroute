@@ -1,3 +1,5 @@
+import { studentAuth } from "./auth-client";
+
 // Client-side API wrapper. It never invents data: a failed call throws, and the
 // screen decides what to show (a Retry button, and — after repeated failures —
 // a link to the student's own last saved response, if there is one).
@@ -108,13 +110,21 @@ export async function apiFetch<T>(
 ): Promise<T> {
   let res: Response;
   try {
+    const session = await studentAuth()?.getSession();
+    if (session?.error) throw session.error;
+    const headers = new Headers();
+    if (session?.data.session) {
+      if (!path.startsWith("/api/") || new URL(path, location.origin).origin !== location.origin) throw Error("Invalid API path");
+      headers.set("Authorization", "Bearer " + session.data.session.access_token);
+    }
+    if (body !== undefined) headers.set("Content-Type", "application/json");
     res = await fetch(
       path,
       body === undefined
-        ? undefined
+        ? { headers, cache: "no-store" }
         : {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify(body),
           },
     );

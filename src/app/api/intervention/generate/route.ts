@@ -1,3 +1,4 @@
+import { owns } from "@/lib/student-owner";
 import { personalizeLesson } from "@/lib/ai-lesson";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   const student = await db.orm.public.Student.first({ id: body.data.studentId });
-  if (!student) return jsonError("Student not found", 404);
+  if (!student || !(await owns(request, student.id))) return jsonError("Student not found", 404);
 
   const profileRow = await db.orm.public.LearnerProfile.where({
     studentId: student.id,

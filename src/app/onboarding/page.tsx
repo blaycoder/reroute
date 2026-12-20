@@ -141,6 +141,7 @@ export default function OnboardingPage() {
     <main className={styles.page}>
       <header>
         <Link href="/"><Route size={30} aria-hidden />ReRoute</Link>
+        <Link href="/account">My account</Link>
         <Link href="/"><ArrowLeft size={18} aria-hidden />Back home</Link>
       </header>
       <div className={styles.wrap}>

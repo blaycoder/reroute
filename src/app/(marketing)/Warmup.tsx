@@ -25,8 +25,8 @@ export default function Warmup() {
   }
   return (
     <section id="warmup" className={styles.warm}>
-      <h2>Fancy a quick round?</h2>
-      <p>Pick a JAMB Maths topic. No timer, no score, just a warm-up.</p>
+      <h2>Want to try a question?</h2>
+      <p>Pick a sample topic and try a question at your own pace.</p>
       <div className={styles.topics}>
         {rounds.map(({ name, art }, i) => (
           <button key={name} aria-pressed={i === index} onClick={() => i !== index && select(i)}>

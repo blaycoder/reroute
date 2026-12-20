@@ -1,3 +1,4 @@
+import { owns } from "@/lib/student-owner";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { computeLearnerProfile, pickPriorityTopic } from "@/lib/compute-profile";
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   const session = await db.orm.public.DiagnosticSession.first({
     id: body.data.diagnosticId,
   });
-  if (!session) return jsonError("Diagnostic session not found", 404);
+  if (!session || !(await owns(request, session.studentId))) return jsonError("Diagnostic session not found", 404);
 
   const { attemptCount } = await db.orm.public.Attempt.where({
     diagnosticId: session.id,

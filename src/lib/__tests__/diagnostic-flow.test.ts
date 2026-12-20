@@ -3,12 +3,20 @@ import { POST } from "@/app/api/diagnostic/answer/route";
 import { GET } from "@/app/api/diagnostic/[diagnosticId]/route";
 import type { DiagnosticProgress } from "@/types/api";
 
+import { NextResponse } from "next/server";
+import { newGuest } from "@/lib/student-owner";
+
+const guest = newGuest();
+const responseCookie = NextResponse.json({});
+guest.attach(responseCookie);
+const headers = { cookie: responseCookie.headers.get("set-cookie")!.split(";")[0] };
+
 // Exercise the actual route handlers, grading, telemetry and adaptive router.
 // Only the storage boundary is replaced so these tests never touch learner data.
 const rows = vi.hoisted(() => [] as { telemetryJson: string; inferredConfidence: string }[]);
 vi.mock("@/lib/db", () => ({
   db: { orm: { public: {
-    DiagnosticSession: { first: async () => ({ id: "session", studentId: "student" }) },
+    DiagnosticSession: { first: async () => ({ id: "session", studentId: guest.id }) },
     Attempt: {
       create: async (row: typeof rows[number]) => rows.push(row),
       where: () => ({ orderBy: () => ({ all: async () => [...rows] }) }),
@@ -19,7 +27,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 async function resume(): Promise<DiagnosticProgress> {
-  const response = await GET(new Request("http://localhost/api/diagnostic/session"), {
+  const response = await GET(new Request("http://localhost/api/diagnostic/session", { headers }), {
     params: { diagnosticId: "session" },
   });
   return response.json();
@@ -27,7 +35,7 @@ async function resume(): Promise<DiagnosticProgress> {
 
 function send(body: object) {
   return POST(new Request("http://localhost/api/diagnostic/answer", {
-    method: "POST", body: JSON.stringify(body),
+    headers, method: "POST", body: JSON.stringify(body),
   }));
 }
 
@@ -71,4 +79,11 @@ it("requires confidence, resumes saved answers and finishes after 12 unique ques
   }
   expect(seen.size).toBe(12);
   expect(await resume()).toMatchObject({ answered: 12, question: null });
+});
+
+it("denies access to another browser even with a known diagnostic ID", async () => {
+  const response = await GET(new Request("http://localhost/api/diagnostic/session", {
+    headers: { cookie: "reroute-guest=" + guest.id },
+  }), { params: { diagnosticId: "session" } });
+  expect(response.status).toBe(404);
 });

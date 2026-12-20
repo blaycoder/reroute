@@ -1,3 +1,4 @@
+import { availablePractice } from "@/data/available-practice";
 import Warmup from "./Warmup";
 import Link from "next/link";
 import { ArrowRight, Route, GraduationCap, CircleArrowDown, ScanSearch, NotebookPen, ChartNoAxesCombined, Plus } from "lucide-react";
@@ -6,20 +7,20 @@ import styles from "./landing.module.css";
 
 export const metadata = {
   title: "ReRoute | Find your next study move",
-  description: "Discover where you get stuck, practise one skill at a time and see what clicks. Try ReRoute with JAMB Mathematics.",
+  description: "Discover where you get stuck, practise one skill at a time and see what clicks.",
 };
 
 const steps = [
-  [NotebookPen, "Try 12 questions", "Work through Algebra, Geometry, Indices and Simultaneous Equations. Take your time and tell us how sure you feel after each answer."],
+  [NotebookPen, "Try 12 questions", "Take your time with each question. After you answer, tell us how confident you feel."],
   [ScanSearch, "Find your focus", "See how you answered, where you slowed down and which topic to tackle first."],
   [ChartNoAxesCombined, "Practise and check", "Follow a worked example, try it yourself and compare your results on a fresh set of questions."],
 ] as const;
 
 const questions = [
-  ["Can I practise other subjects?", "ReRoute helps you figure out what to study next. We’re starting with JAMB Mathematics. It’s the only subject available right now."],
-  ["What if I keep getting the same question wrong?", "Your learning fingerprint highlights patterns in your answers. For example, if negative signs trip you up in Algebra, start with the guided example and practise each step before trying again."],
-  ["Will this predict my JAMB score?", "No. Your Readiness Index reflects how you did in practice. Use it to guide your revision, not to predict your exam result."],
-  ["What do I need to get started?", "Have your target JAMB score in mind and keep a pen and paper nearby for working out. You can start without creating an account."],
+  ["Which subjects can I practise?", `Available now: ${availablePractice.join(", ")}.`],
+  ["What if I keep getting the same question wrong?", "ReRoute helps you spot where you got stuck. Work through an example step by step, then try a similar question on your own."],
+  ["Will this predict my exam score?", "No. Your Readiness Index reflects how you did in practice. Use it to guide your revision, not to predict your exam result."],
+  ["What do I need to get started?", "Keep a pen and paper handy and think about the score you want to reach. You can start without creating an account."],
 ];
 
 function Start({ compact = false }) {
@@ -31,16 +32,16 @@ export default function MarketingPage() {
     <div className={styles.page} id="top">
       <header>
         <a className={styles.brand} href="#top"><Route aria-hidden size={32} />ReRoute</a>
-        <nav aria-label="Main"><a href="#warmup">Play a round</a><a href="#how">How it works</a><a href="#faq">FAQs</a></nav>
-        <Start compact />
+        <nav aria-label="Main"><a href="#warmup">Try a question</a><a href="#how">How it works</a><a href="#faq">FAQs</a></nav>
+        <Link className={styles.start} href="/account">My account</Link>
       </header>
       <main>
         <section className={styles.hero}>
           <div>
-            <span className={styles.tag}><GraduationCap size={20} aria-hidden />Now playing · JAMB Mathematics</span>
-            <h1>Get unstuck.<br /><em>Level up.<svg viewBox="0 0 400 20" aria-hidden><path d="M5 14Q164 -3 394 10Q180 6 54 18" /></svg></em></h1>
+            <span className={styles.tag}><GraduationCap size={20} aria-hidden />Personalised exam prep</span>
+            <h1>Get unstuck.<br /><em>Find your focus.<svg viewBox="0 0 400 20" aria-hidden><path d="M5 14Q164 -3 394 10Q180 6 54 18" /></svg></em></h1>
             <p>Same mock score. Again? ReRoute helps you spot what’s tripping you up, practise that skill and see what finally clicks.</p>
-            <div className={styles.actions}><Start /><a href="#warmup"><CircleArrowDown size={21} aria-hidden />Play a quick round</a></div>
+            <div className={styles.actions}><Start /><a href="#warmup"><CircleArrowDown size={21} aria-hidden />Try a sample</a></div>
           </div>
           <div className={styles.art} aria-hidden />
         </section>
@@ -65,8 +66,8 @@ export default function MarketingPage() {
             <a className={styles.brand} href="#top"><Route aria-hidden size={32} />ReRoute</a>
             <p>A study buddy for the bits that haven’t clicked yet.</p>
           </div>
-          <div><h3>Explore</h3><a href="#warmup">Quick round</a><a href="#how">How it works</a><a href="#faq">FAQs</a></div>
-          <div><h3>Study now</h3><Link href="/onboarding">JAMB Mathematics <ArrowRight size={17} aria-hidden /></Link><p>12 questions · 4 topics</p></div>
+          <div><h3>Explore</h3><a href="#warmup">Sample questions</a><a href="#how">How it works</a><a href="#faq">FAQs</a></div>
+          <div><h3>Study now</h3><Link href="/onboarding">Start practising <ArrowRight size={17} aria-hidden /></Link><p>12 questions at your pace</p></div>
         </div>
         <div><small>© {new Date().getFullYear()} ReRoute</small><a href="#top">Back to top ↑</a></div>
       </footer>

@@ -1,3 +1,4 @@
+import { owns } from "@/lib/student-owner";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getQuestion } from "@/data/question-bank";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   const session = await db.orm.public.DiagnosticSession.first({
     id: body.data.diagnosticId,
   });
-  if (!session) return jsonError("Diagnostic session not found", 404);
+  if (!session || !(await owns(request, session.studentId))) return jsonError("Diagnostic session not found", 404);
   if (session.completedAt) {
     return jsonError("Diagnostic session already completed", 400);
   }
