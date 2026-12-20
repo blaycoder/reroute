@@ -15,7 +15,7 @@ const str = (scale: Record<string, number>) =>
   Object.fromEntries(Object.entries(scale).map(([k, v]) => [k, String(v)]));
 
 // Puts the next/font variable first so the optimized font wins, with the
-// token's named stack (Poppins/Inter/system) as fallback.
+// token's named stack (Fredoka/Inter/system) as fallback.
 const families = (stack: string, fontVar: string): string[] => [
   fontVar,
   ...stack.split(",").map((f) => f.trim()),
@@ -30,7 +30,7 @@ export const theme = {
   borderRadius: px(tokens.radius),
   boxShadow: tokens.shadows,
   fontFamily: {
-    heading: families(tokens.typography.headingFamily, "var(--font-poppins)"),
+    heading: families(tokens.typography.headingFamily, "var(--display)"),
     body: families(tokens.typography.bodyFamily, "var(--font-inter)"),
   },
   fontSize: {

@@ -1,3 +1,4 @@
+import { retrieveNote } from "@/data/learning-notes";
 import { getQuestion } from "@/data/question-bank";
 import { diagnoseMisconception, type RecentAttempt } from "@/lib/ai-diagnosis";
 import { db } from "@/lib/db";
@@ -10,7 +11,7 @@ const RECENT_HISTORY_LENGTH = 4;
 /**
  * Diagnoses every wrong answer in a session that has no diagnosis yet, in
  * parallel. Each call is capped by the LLM deadline and falls back to the
- * deterministic diagnosis, so this never fails and takes at most one deadline.
+ * deterministic diagnosis, so this never fails and takes at most two attempts.
  * Results are stored on the attempt, which makes re-running it a no-op.
  */
 export async function diagnoseWrongAnswers(sessionId: string): Promise<void> {
@@ -42,18 +43,18 @@ export async function diagnoseWrongAnswers(sessionId: string): Promise<void> {
 
     if (!question || row.correct === 1 || row.diagnosisJson) continue;
 
+    const note = retrieveNote(question);
     pending.push(
       diagnoseMisconception({
-        questionText: question.questionText,
         concept: question.concept,
-        correctAnswer: question.options[question.correctOption],
+        rule: note?.rule,
+        cue: note?.cue,
         selectedAnswer: row.selectedOption
           ? question.options[row.selectedOption]
           : null,
         estimatedTimeSeconds: question.estimatedTimeSeconds,
         knownMisconception: distractor?.misconception ?? null,
         priorErrorType: distractor?.errorType ?? null,
-        priorExplanation: distractor?.explanation ?? null,
         telemetry: JSON.parse(row.telemetryJson) as AttemptTelemetry,
         inferredConfidence: row.inferredConfidence as Confidence,
         recentAttempts: history,

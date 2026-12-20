@@ -15,9 +15,15 @@ import type { DiagnosticAnswerResponse } from "@/types/api";
 const bodySchema = z.object({
   diagnosticId: z.string().min(1),
   questionId: z.string().min(1),
-  /** null only when the timer ran out with nothing selected. */
-  selectedOption: z.string().min(1).nullable(),
-  telemetry: clientTelemetrySchema,
+  selectedOption: z.enum(["A", "B", "C", "D"]),
+  confidence: z.enum(["low", "medium", "high"]),
+  responseTimeSeconds: z.number().finite().nonnegative().max(2147483647).optional(),
+  telemetry: clientTelemetrySchema.extend({
+    timedOut: z.literal(false),
+    wasSubmitted: z.literal(true),
+  }).optional(),
+}).refine(data => data.telemetry || data.responseTimeSeconds !== undefined, {
+  message: "Include telemetry or responseTimeSeconds",
 });
 
 // Records one attempt, then routes the next question from the student's real
@@ -52,13 +58,19 @@ export async function POST(request: Request) {
       return jsonError("That is not the current question", 409);
     }
 
+    const elapsed = (body.data.responseTimeSeconds ?? 0) * 1000;
     const result = await recordAttempt({
       sessionId: session.id,
       studentId: session.studentId,
       question,
       purpose: "diagnostic",
       selectedOption: body.data.selectedOption,
-      telemetry: body.data.telemetry,
+      statedConfidence: body.data.confidence,
+      telemetry: body.data.telemetry ?? {
+        timeToFirstClickMs: elapsed, totalDwellTimeMs: elapsed, timeOnQuestionMs: elapsed,
+        optionSwitchCount: 0, hoverSequence: [], idleBeforeSubmitMs: 0,
+        answerChanges: [], wasSubmitted: true, timedOut: false,
+      },
     });
     if (!result.ok) return jsonError(result.error, result.status);
   }

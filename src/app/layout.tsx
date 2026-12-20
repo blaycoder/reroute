@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Poppins } from "next/font/google";
+import { Inter, Fredoka } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -9,16 +9,12 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-});
+const display = Fredoka({ subsets: ["latin"], variable: "--display" });
 
 export const metadata: Metadata = {
-  title: "Reroute — Diagnosis-first JAMB Mathematics",
+  title: "ReRoute | Your study space",
   description:
-    "Reroute finds the root misconception behind every wrong answer, then teaches the fix.",
+    "Find your next study move with ReRoute. Practise a skill and see your progress.",
 };
 
 export default function RootLayout({
@@ -28,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${inter.variable} ${poppins.variable} antialiased`}>
+      <body className={`${inter.variable} ${display.variable} antialiased`}>
         <ToastProvider>{children}</ToastProvider>
       </body>
     </html>

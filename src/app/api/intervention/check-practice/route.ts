@@ -12,7 +12,7 @@ const bodySchema = z.object({
   interventionId: z.string().min(1),
   questionId: z.string().min(1),
   /** null only when the timer ran out with nothing selected. */
-  selectedOption: z.string().min(1).nullable(),
+  selectedOption: z.enum(["A", "B", "C", "D"]).nullable(),
   telemetry: clientTelemetrySchema,
 });
 
@@ -31,10 +31,20 @@ export async function POST(request: Request) {
   if (!intervention) return jsonError("Intervention not found", 404);
 
   const stored = JSON.parse(intervention.contentJson) as StoredIntervention;
-  const question = getQuestion(body.data.questionId);
+  const question = stored.generatedPractice?.id === body.data.questionId
+    ? stored.generatedPractice
+    : getQuestion(body.data.questionId);
   if (!question || !stored.practiceQuestionIds.includes(question.id)) {
     return jsonError("Practice question not found", 404);
   }
+
+  const feedbackFor = (selectedOption: string | null, correct: boolean): InterventionCheckPracticeResponse => {
+    const mistake = question.distractors.find(d => d.option === selectedOption);
+    return {
+      correct, selectedOption,
+      feedback: mistake ? mistake.explanation : question.explanation,
+    };
+  };
 
   const existing = await db.orm.public.Attempt.where({
     interventionId: intervention.id,
@@ -42,10 +52,7 @@ export async function POST(request: Request) {
     purpose: "practice",
   }).first();
   if (existing) {
-    const payload: InterventionCheckPracticeResponse = {
-      correct: existing.correct === 1,
-    };
-    return NextResponse.json(payload);
+    return NextResponse.json(feedbackFor(existing.selectedOption ?? null, existing.correct === 1));
   }
 
   const result = await recordAttempt({
@@ -61,6 +68,5 @@ export async function POST(request: Request) {
 
   await computeLearnerProfile(stored.sessionId);
 
-  const payload: InterventionCheckPracticeResponse = { correct: result.correct };
-  return NextResponse.json(payload);
+  return NextResponse.json(feedbackFor(body.data.selectedOption, result.correct));
 }

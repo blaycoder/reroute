@@ -54,7 +54,7 @@ function Bar({
           }}
         />
       </div>
-      <span className="w-xl shrink-0 text-right text-small font-semibold text-textPrimary">
+      <span className="w-xxxl shrink-0 whitespace-nowrap text-right text-small font-semibold text-textPrimary">
         {Math.round(value)}%
       </span>
     </div>
@@ -79,11 +79,11 @@ export function BeforeAfterBar({
 
   return (
     <div className={cn("flex flex-col gap-sm", className)}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-sm">
         <span className="text-small font-semibold text-textPrimary">{label}</span>
         <span
           className={cn(
-            "rounded-pill px-sm text-micro font-semibold",
+            "rounded-pill px-sm text-small font-semibold",
             delta > 0 ? "bg-surfaceMuted text-success" : "text-textMuted",
             afterDelayMs && "animate-fade-up",
           )}
@@ -91,8 +91,7 @@ export function BeforeAfterBar({
             afterDelayMs ? { animationDelay: `${afterDelayMs}ms` } : undefined
           }
         >
-          ({delta > 0 ? "+" : ""}
-          {delta})
+          {delta === 0 ? "No change" : `${delta > 0 ? "+" : ""}${delta} percentage point${Math.abs(delta) === 1 ? "" : "s"}`}
         </span>
       </div>
       <Bar name="Before" value={b} fill="bg-textMuted" mounted={mounted} />

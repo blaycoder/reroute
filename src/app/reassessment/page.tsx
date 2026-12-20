@@ -1,5 +1,8 @@
 "use client";
 
+import { progressTitle } from "@/lib/learning-feedback";
+import { LearningPage } from "@/components/ui/LearningPage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProgressHeader } from "@/components/assessment/ProgressHeader";
@@ -114,6 +117,7 @@ export default function ReassessmentPage() {
         "/api/intervention/verify",
         request,
       );
+      sessionStorage.removeItem("reroute.fingerprint");
       sessionStorage.setItem(
         "reroute.verifyResult",
         JSON.stringify({ topic, ...data }),
@@ -157,24 +161,18 @@ export default function ReassessmentPage() {
 
   if (phase === "booting") {
     return (
-      <main
-        aria-busy="true"
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="reassessment" aria-busy="true">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <Skeleton variant="line" className="w-1/2" />
           <Skeleton variant="card" />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (phase === "verifying") {
     return (
-      <main
-        aria-busy={!verifyError}
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="reassessment" aria-busy={!verifyError}>
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           {!verifyError && (
             <>
@@ -193,7 +191,7 @@ export default function ReassessmentPage() {
             />
           )}
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
@@ -201,15 +199,16 @@ export default function ReassessmentPage() {
     const before = pct(result.masteryBefore);
     const after = pct(result.masteryAfter);
     return (
-      <main className="flex min-h-screen flex-col justify-center bg-background px-lg">
+      <LearningPage stage="reassessment">
         <div className="mx-auto flex w-full max-w-md flex-col gap-xl">
           <h1 className="font-heading text-h1 font-semibold leading-tight text-textPrimary">
-            Did it stick?
+            {progressTitle(result.masteryBefore, result.masteryAfter)}
           </h1>
           <p className="text-body font-medium text-textPrimary">
-            {result.improved
-              ? `Improved. ${topic} mastery: ${before}% → ${after}%. That's real.`
-              : "Not yet. That's useful too — we'll try a different angle."}
+            {topic} mastery is now {after}%.
+            {result.improved || after === 100
+              ? " Take a look at what to practise next."
+              : " Check the worked example again and try another round."}
           </p>
           <BeforeAfterBar
             label={`${topic} mastery`}
@@ -219,10 +218,10 @@ export default function ReassessmentPage() {
             afterDelayMs={tokens.motion.durations.micro}
           />
           <Button size="lg" fullWidth onClick={() => router.push("/progress")}>
-            Continue
+            See my progress
           </Button>
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
@@ -234,16 +233,13 @@ export default function ReassessmentPage() {
   );
 
   return (
-    <main className="flex min-h-screen flex-col bg-background px-lg pb-lg pt-xl">
+    <LearningPage stage="reassessment">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <p className="font-heading text-h3 font-bold text-textPrimary">
-          Reroute<span className="text-primary">.</span>
-        </p>
         <h1 className="mt-lg font-heading text-h2 font-semibold text-textPrimary">
           Did it stick?
         </h1>
         <p className="mt-xs text-small text-textMuted">
-          Two new questions. Same skill. New numbers.
+          Try {items.length} new {items.length === 1 ? "question" : "questions"} to see what stuck.
         </p>
 
         <div className="mt-xl">
@@ -280,6 +276,6 @@ export default function ReassessmentPage() {
           </Button>
         )}
       </div>
-    </main>
+    </LearningPage>
   );
 }

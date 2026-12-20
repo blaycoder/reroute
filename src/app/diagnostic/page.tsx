@@ -1,5 +1,7 @@
 "use client";
 
+import { LearningPage } from "@/components/ui/LearningPage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ProgressHeader } from "@/components/assessment/ProgressHeader";
@@ -8,7 +10,7 @@ import {
   type QuestionCardOption,
   type ReadTelemetry,
 } from "@/components/assessment/QuestionCard";
-import { Timer } from "@/components/assessment/Timer";
+import type { Confidence } from "@/types/learner-state";
 import {
   ApiRecovery,
   SavedContentNotice,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/api-client";
 import type {
   ClientTelemetry,
+  DiagnosticAnswerRequest,
   DiagnosticAnswerResponse,
   DiagnosticCompleteResponse,
   DiagnosticProgress,
@@ -41,11 +44,7 @@ import type {
 const DIAGNOSTIC_KEY = "reroute.diagnostic";
 const FINGERPRINT_KEY = "reroute.fingerprint";
 
-interface PendingAnswer {
-  questionId: string;
-  selectedOption: string | null;
-  telemetry: ClientTelemetry;
-}
+type PendingAnswer = Omit<DiagnosticAnswerRequest, "diagnosticId">;
 
 type FailureKind = "load" | "submit" | "complete";
 
@@ -83,6 +82,7 @@ export default function DiagnosticPage() {
   const [progress, setProgress] = useState<DiagnosticProgress | null>(null);
   const [phase, setPhase] = useState<"booting" | "ready" | "completing">("booting");
   const [selected, setSelected] = useState<string | null>(null);
+  const [confidence, setConfidence] = useState<Confidence | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<FailureKind | null>(null);
   const [usingSaved, setUsingSaved] = useState(false);
@@ -128,6 +128,7 @@ export default function DiagnosticPage() {
       pendingRef.current = null;
       setProgress(next);
       setSelected(null);
+      setConfidence(null);
       setUsingSaved(source === "saved");
       if (next.completed) {
         router.replace("/fingerprint");
@@ -223,21 +224,12 @@ export default function DiagnosticPage() {
   const question = progress?.question ?? null;
 
   const handleNext = () => {
-    if (!question || selected == null) return;
+    if (!question || !selected || !confidence) return;
     void submit({
       questionId: question.id,
       selectedOption: selected,
-      telemetry: readTelemetry(false),
-    });
-  };
-
-  // Time is up: send whatever is selected, or nothing if nothing is.
-  const handleExpire = () => {
-    if (!question || submittingRef.current) return;
-    void submit({
-      questionId: question.id,
-      selectedOption: selected,
-      telemetry: readTelemetry(true),
+      confidence,
+      telemetry: { ...readTelemetry(false), wasSubmitted: true },
     });
   };
 
@@ -266,7 +258,7 @@ export default function DiagnosticPage() {
 
   if (failure === "load" || failure === "complete") {
     return (
-      <main className="flex min-h-screen flex-col justify-center bg-background px-lg">
+      <LearningPage stage="diagnostic">
         <div className="mx-auto w-full max-w-md">
           <ApiRecovery
             retryCount={retries.count}
@@ -274,21 +266,18 @@ export default function DiagnosticPage() {
             onUseCached={savedProgress ? resumeFromSaved : undefined}
           />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (phase === "booting" || phase === "completing" || !progress || !question) {
     return (
-      <main
-        aria-busy="true"
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="diagnostic" aria-busy="true">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <Skeleton variant="line" className="w-1/2" />
           <Skeleton variant="card" />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
@@ -297,20 +286,13 @@ export default function DiagnosticPage() {
   );
 
   return (
-    <main className="flex min-h-screen flex-col bg-background px-lg pb-lg pt-xl">
+    <LearningPage stage="diagnostic">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
+        <h1 className="sr-only">JAMB Mathematics diagnostic</h1>
         <ProgressHeader
           current={progress.answered + 1}
           total={progress.total}
           topicLabel={`${question.topic} · ${question.subtopic}`}
-          onExit={() => router.push("/")}
-          timer={
-            <Timer
-              key={question.id}
-              totalSeconds={question.estimatedTimeSeconds}
-              onExpire={handleExpire}
-            />
-          }
         />
         {usingSaved && <SavedContentNotice className="mt-md self-start" />}
         <QuestionCard
@@ -321,12 +303,40 @@ export default function DiagnosticPage() {
           selectedOption={selected}
           result={null}
           disabled={submitting || failure === "submit"}
-          onSelect={setSelected}
+          onSelect={(option) => {
+            setSelected(option);
+            setConfidence(null);
+          }}
+          measureUntilSelection
           telemetryRef={telemetryRef}
         />
       </div>
 
       <div className="sticky bottom-0 mx-auto w-full max-w-md bg-background pb-lg pt-md">
+        {selected && failure !== "submit" && (
+          <fieldset disabled={submitting} className="mb-lg">
+            <legend className="mb-sm text-small font-semibold">
+              How sure are you about {selected}?
+            </legend>
+            <div className="grid grid-cols-3 gap-sm">
+              {(["low", "medium", "high"] as const).map((level) => (
+                <label key={level} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    name="confidence"
+                    value={level}
+                    checked={confidence === level}
+                    onChange={() => setConfidence(level)}
+                    className="peer sr-only"
+                  />
+                  <span className="flex min-h-xxxl items-center justify-center rounded-md border bg-surface font-medium capitalize peer-checked:border-primary peer-checked:bg-primary peer-checked:text-surface peer-focus-visible:ring-2 peer-focus-visible:ring-secondary peer-focus-visible:ring-offset-2">
+                    {level}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
         {failure === "submit" ? (
           <ApiRecovery
             message="We couldn't save your answer. Check your connection and try again."
@@ -339,12 +349,12 @@ export default function DiagnosticPage() {
             size="lg"
             fullWidth
             onClick={handleNext}
-            disabled={selected == null || submitting}
+            disabled={!selected || !confidence || submitting}
           >
             {progress.answered + 1 >= progress.total ? "Finish" : "Next"}
           </Button>
         )}
       </div>
-    </main>
+    </LearningPage>
   );
 }

@@ -11,7 +11,7 @@ import type { Question } from "@/types/question";
 
 // One path for recording an answer, whatever the screen: the server grades it,
 // derives confidence and time pressure from the raw telemetry, and stores the
-// attempt. The client only ever supplies an option letter and how it behaved.
+// attempt. Diagnostic self-reports are stored alongside behavioural signals.
 
 export const clientTelemetrySchema = z.object({
   timeToFirstClickMs: z.number().min(0),
@@ -39,6 +39,7 @@ export interface RecordAttemptInput {
   question: Question;
   purpose: AttemptPurpose;
   interventionId?: string;
+  statedConfidence?: Confidence;
   /** null only when the timer ran out with nothing selected. */
   selectedOption: string | null;
   telemetry: ClientTelemetry;
@@ -85,6 +86,7 @@ export async function recordAttempt(
 
   const storedTelemetry: AttemptTelemetry = {
     ...telemetry,
+    statedConfidence: input.statedConfidence,
     wasSubmitted: selectedOption !== null,
     timePressureSignal: inferTimePressure({
       timeOnQuestionMs: telemetry.timeOnQuestionMs,

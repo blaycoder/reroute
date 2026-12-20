@@ -24,6 +24,7 @@ export interface QuestionCardProps {
   /** Locks the options (submitting, or time is up). */
   disabled?: boolean;
   onSelect: (selectedOption: string) => void;
+  measureUntilSelection?: boolean;
   /**
    * Filled with a reader for the passive telemetry (first-tap time, switches,
    * idle time, ...). Remount per question (`key={question.id}`) to reset it.
@@ -52,6 +53,7 @@ export function QuestionCard({
   disabled,
   onSelect,
   telemetryRef,
+  measureUntilSelection = false,
   className,
 }: QuestionCardProps) {
   const mountedAtRef = useRef<number | null>(null);
@@ -72,7 +74,9 @@ export function QuestionCard({
   const readTelemetry: ReadTelemetry = (timedOut) => {
     const now = performance.now();
     const mountedAt = mountedAtRef.current ?? now;
-    const elapsedMs = Math.round(now - mountedAt);
+    // Exclude time spent rating confidence from diagnostic solving speed.
+    const end = measureUntilSelection ? lastInteractionAtRef.current ?? now : now;
+    const elapsedMs = Math.max(0, Math.round(end - mountedAt));
     return {
       timeToFirstClickMs:
         firstClickAtRef.current != null

@@ -1,8 +1,10 @@
 "use client";
 
+import { LearningPage } from "@/components/ui/LearningPage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, HelpCircle } from "lucide-react";
+import { HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -22,7 +24,8 @@ import type {
   DiagnosticCompleteResponse,
   FingerprintResponse,
 } from "@/types/api";
-import type { ErrorType } from "@/types/learner-state";
+import { TopicBreakdown } from "@/components/fingerprint/TopicBreakdown";
+import { calibrationTip, topicTip } from "@/lib/learning-feedback";
 
 const DIAGNOSTIC_KEY = "reroute.diagnostic";
 const FINGERPRINT_KEY = "reroute.fingerprint";
@@ -30,12 +33,6 @@ const INTERVENTION_KEY = "reroute.intervention";
 
 type StoredComplete = DiagnosticCompleteResponse;
 
-const ERROR_TYPE_LINES: Record<ErrorType, string> = {
-  conceptual: "Concept gaps are behind most wrong answers here.",
-  procedural: "The method slips under pressure.",
-  application: "Knows the idea, struggles to apply it.",
-  careless: "Rushing is costing marks.",
-};
 
 export default function FingerprintPage() {
   const router = useRouter();
@@ -129,14 +126,6 @@ export default function FingerprintPage() {
     setPhase("ready");
   };
 
-  const confidenceWord = !data
-    ? "growing"
-    : data.profileConfidence < 0.55
-      ? "growing"
-      : data.profileConfidence < 0.8
-        ? "strengthening"
-        : "solid";
-
   const accuracy = data ? Math.round(data.overall.accuracy * 100) : 0;
   const speedScore = data ? Math.round(data.overall.speedScore ?? 0) : 0;
   const calibration = data
@@ -147,9 +136,7 @@ export default function FingerprintPage() {
   const priorityTopic = data?.priorityTopic ?? null;
   const priorityProfile = priorityTopic ? data?.byTopic[priorityTopic] : undefined;
   const priorityScore = Math.min(1, priorityProfile?.priorityScore ?? 0);
-  const otherTopics = data
-    ? Object.entries(data.byTopic).filter(([topic]) => topic !== priorityTopic)
-    : [];
+
 
   const handleFix = useCallback(() => {
     if (!data || !priorityTopic || !studentId) return;
@@ -162,7 +149,7 @@ export default function FingerprintPage() {
 
   if (failed) {
     return (
-      <main className="flex min-h-screen flex-col justify-center bg-background px-lg">
+      <LearningPage stage="fingerprint">
         <div className="mx-auto w-full max-w-md">
           <ApiRecovery
             retryCount={retries.count}
@@ -170,46 +157,51 @@ export default function FingerprintPage() {
             onUseCached={savedFingerprint ? resumeFromSaved : undefined}
           />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (phase === "booting") {
     return (
-      <main
-        aria-busy="true"
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="fingerprint" aria-busy="true">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <Skeleton variant="line" className="w-2/3" />
           <Skeleton variant="card" />
           <Skeleton variant="line" />
           <Skeleton variant="line" />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (!data) return null;
 
   return (
-    <main className="flex min-h-screen flex-col bg-background px-lg py-xl">
+    <LearningPage stage="fingerprint">
       <div className="mx-auto flex w-full max-w-md flex-col">
-        <p className="font-heading text-h3 font-bold text-textPrimary">
-          Reroute<span className="text-primary">.</span>
-        </p>
 
         <h1 className="mt-xl font-heading text-h1 font-semibold leading-tight text-textPrimary">
           Your learning fingerprint
         </h1>
         <p className="mt-sm text-body leading-relaxed text-textMuted">
-          This is how you think — not just what you scored.
+          Here’s where you’re doing well and what to practise next.
         </p>
 
-        <p className="mt-lg inline-flex w-fit items-center rounded-pill bg-surfaceMuted px-md text-micro leading-relaxed text-textMuted">
-          Profile confidence: {confidenceWord}
-        </p>
         {usingSaved && <SavedContentNotice className="mt-md self-start" />}
+        {priorityTopic && priorityProfile && (
+          <PriorityCallout
+            className="mt-xl"
+            topic={priorityTopic}
+            misconception={topicTip(priorityProfile)}
+            reason={`Accuracy ${Math.round(priorityProfile.accuracy * 100)}% · ${Math.round(priorityProfile.avgSpeedSeconds)}s per question · ${priorityProfile.confidence} confidence`}
+            impact={priorityScore}
+            actionLabel={priorityProfile.accuracy === 1 ? "Practise again" : "Fix this first"}
+            onAction={handleFix}
+          />
+        )}
+        {data.headlineDiagnosis && (
+          <AIDiagnosisCard className="mt-xl" diagnosis={data.headlineDiagnosis} />
+        )}
 
         <Card className="mt-xl">
           <div className="flex items-center justify-between gap-sm">
@@ -259,7 +251,7 @@ export default function FingerprintPage() {
               delayMs={tokens.motion.durations.micro}
             />
             <p className="text-small text-textMuted">
-              How quickly you solve, compared to the expected time.
+              You averaged {Math.round(data.overall.avgSpeedSeconds)} seconds per question. This compares your pace with the expected time.
             </p>
           </div>
           <div className="flex flex-col gap-xs">
@@ -268,55 +260,11 @@ export default function FingerprintPage() {
               value={calibration}
               delayMs={tokens.motion.durations.micro * 2}
             />
-            <p className="text-small text-textMuted">Whether you know what you know.</p>
+            <p className="text-small text-textMuted">{calibrationTip(data.overall.confidenceCalibration)}</p>
           </div>
         </div>
 
-        {data.headlineDiagnosis && (
-          <AIDiagnosisCard className="mt-xl" diagnosis={data.headlineDiagnosis} />
-        )}
-
-        {priorityTopic && (
-          <PriorityCallout
-            className="mt-xl"
-            topic={priorityTopic}
-            misconception={
-              priorityProfile?.errorType
-                ? ERROR_TYPE_LINES[priorityProfile.errorType]
-                : "This topic is holding your readiness back."
-            }
-            reason="This is where you're losing the most marks right now."
-            impact={priorityScore}
-            actionLabel="Fix this first"
-            onAction={handleFix}
-          />
-        )}
-
-        {otherTopics.length > 0 && (
-          <details className="group mt-xl rounded-md bg-surface shadow-card">
-            <summary
-              className={cn(
-                "flex min-h-xxxl list-none items-center justify-between px-lg text-small font-semibold text-textPrimary [&::-webkit-details-marker]:hidden",
-                FOCUS_RING,
-              )}
-            >
-              Other topics ({otherTopics.length})
-              <ChevronDown
-                className="h-lg w-lg text-textMuted transition-transform duration-micro ease-out group-open:rotate-180"
-                aria-hidden
-              />
-            </summary>
-            <div className="flex flex-col gap-lg px-lg pb-lg">
-              {otherTopics.map(([topicName, profile]) => (
-                <FingerprintBar
-                  key={topicName}
-                  label={topicName}
-                  value={Math.round(profile.accuracy * 100)}
-                />
-              ))}
-            </div>
-          </details>
-        )}
+        <TopicBreakdown profiles={data.byTopic} priority={priorityTopic} />
 
         <Button
           variant="ghost"
@@ -327,6 +275,6 @@ export default function FingerprintPage() {
           Back to start
         </Button>
       </div>
-    </main>
+    </LearningPage>
   );
 }

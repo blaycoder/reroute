@@ -62,5 +62,8 @@ export async function POST(request: Request) {
   if (!progress) return jsonError("Could not start the diagnostic", 500);
 
   const payload: DiagnosticStartResponse = progress;
-  return NextResponse.json(payload);
+  return NextResponse.json({
+    ...payload,
+    questions: progress.question ? [progress.question] : [],
+  }, { status: 201 });
 }

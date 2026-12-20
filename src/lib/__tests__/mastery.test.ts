@@ -211,3 +211,15 @@ describe("TOPIC_IMPACT_WEIGHTS", () => {
     });
   });
 });
+
+describe("diagnostic self-reports", () => {
+  it("uses stated confidence for calibration and topic labels while preserving inference", () => {
+    const attempt = makeAttempt({ correct: true, inferredConfidence: "high" });
+    attempt.telemetry.statedConfidence = "low";
+    expect(computeConfidenceCalibration([attempt])).toBe(1);
+    expect(computeTopicProfile([attempt]).confidence).toBe("low");
+    expect(attempt.inferredConfidence).toBe("high");
+    attempt.telemetry.statedConfidence = "medium";
+    expect(computeConfidenceCalibration([attempt, makeAttempt()])).toBe(0.25);
+  });
+});

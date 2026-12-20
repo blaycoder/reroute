@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReRoute | Compare two learners</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:5vh 6%;max-width:1100px;background:#fffcf3;color:#123832;font:17px/1.55 system-ui,sans-serif}
+header,section{display:flex;align-items:center;justify-content:space-between;gap:24px}header{font-weight:800;font-size:24px}small{font-size:13px}
+h1,h2{line-height:1.08;letter-spacing:-.04em}h1{font-size:clamp(34px,5vw,58px);margin:7vh 0 16px}h2{font-size:31px;margin:18px 0}
+section{margin:32px 0;align-items:stretch}article{flex:1;display:flex;flex-direction:column;background:white;padding:clamp(18px,3vw,36px);border:2px solid;border-radius:26px;box-shadow:4px 6px #123832}
+strong{align-self:flex-start;border-radius:25px;padding:5px 14px;background:#ffdf87}article+article strong{background:#e1d8ff}p{margin:0 0 18px}button{background:#206954;color:white;border:0;border-radius:40px;padding:15px;font:inherit;font-weight:650;cursor:pointer;margin-top:auto}a{color:inherit;font-weight:bold}button:hover{background:#123832}button:focus-visible{outline:4px solid #d78318;outline-offset:3px}
+@media(max-width:670px){section{flex-direction:column}header{font-size:20px}}
+</style>
+<header>ReRoute <small>Local demo · Sample learners</small></header>
+<main>
+<h1>Same score. Different next steps.</h1>
+<p>Ada and Tobi gave the same answers in the same time. Both got 7 out of 12 overall and 1 out of 3 in Algebra. Only their confidence ratings changed.</p>
+<section aria-label="Starting profiles"></section>
+<p>Calibration is accuracy minus confidence, in percentage points. These are starting results. Open a learner to see their latest progress.</p>
+<a href="/onboarding">Try the diagnostic yourself →</a>
+</main>
+<script>
+const profiles = __PROFILES__;
+for (const person of profiles) {
+  const card = document.createElement("article");
+  const check = person.action === "misconception_check";
+  card.innerHTML = '<strong>'+person.name+' · 7/12</strong><h2>'+(check?'Check the misconception':'Rebuild the basics')+'</h2><p>Confidence: '+person.confidence+'<br>Calibration: '+(person.gap > 0 ? '+' : '')+person.gap+' points</p><p>'+(check?'Predict what happens to each sign before looking at the example.':'Focus on one step at a time, starting with the rule for opening brackets.')+'</p><button>Open '+person.name+'’s fingerprint →</button>';
+  card.querySelector("button").onclick = () => {
+    for (const key of ["fingerprint","intervention","verifyResult"]) sessionStorage.removeItem("reroute."+key);
+    sessionStorage.setItem("reroute.diagnostic",JSON.stringify(person));
+    location.assign("/fingerprint");
+  };
+  document.querySelector("section").append(card);
+}
+</script>
+</html>

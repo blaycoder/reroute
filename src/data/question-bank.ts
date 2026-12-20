@@ -1,15 +1,8 @@
 import type { ErrorType } from "@/types/learner-state";
 import type { Difficulty, Question, QuestionPurpose } from "@/types/question";
 
-// The single source of truth for every question in the product: 12 diagnostic,
-// 12 practice, 12 reassessment and 4 guided. Nothing is generated on the fly —
-// the LLM may explain, but it never writes or grades a question.
-//
-// Every wrong option is the result of a specific, named mistake, and carries
-// the deterministic prior (`errorType`) the AI diagnosis weighs against the
-// student's real telemetry. All answers were worked by hand; the test in
-// __tests__/question-bank.test.ts guards the structural rules.
-
+// Authored questions and fallback sets. Generated practice variants are
+// saved separately with their intervention.
 const LETTERS = ["A", "B", "C", "D"] as const;
 type Letter = (typeof LETTERS)[number];
 

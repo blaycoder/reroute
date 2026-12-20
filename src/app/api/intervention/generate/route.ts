@@ -1,3 +1,4 @@
+import { personalizeLesson } from "@/lib/ai-lesson";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getQuestion } from "@/data/question-bank";
@@ -22,17 +23,14 @@ const bodySchema = z.object({
   topic: z.string().min(1),
 });
 
-function lookUp(ids: string[]): Question[] {
+function lookUp(ids: string[], generated?: Question): Question[] {
   return ids.flatMap((id) => {
-    const question = getQuestion(id);
+    const question = generated?.id === id ? generated : getQuestion(id);
     return question ? [question] : [];
   });
 }
 
-// Picks the action from the student's own computed profile (deterministic —
-// the AI's error type is already in there), then serves pre-written content:
-// the concept's explanation and worked example, plus questions from the bank.
-// Nothing is generated on the fly, so there is nothing for an LLM to get wrong.
+// The rules engine selects the action before generating any lesson copy.
 export async function POST(request: Request) {
   const body = await parseBody(request, bodySchema);
   if (!body.ok) {
@@ -68,11 +66,27 @@ export async function POST(request: Request) {
     .orderBy((row) => row.startedAt.desc())
     .first();
 
-  if (!intervention) {
+  if (!intervention || (JSON.parse(intervention.contentJson) as StoredIntervention).sessionId !== sessionId) {
+    const attempts = await db.orm.public.Attempt.where({
+      diagnosticId: sessionId, purpose: "diagnostic",
+    }).orderBy(row => row.createdAt.desc()).all();
+    const topicAttempts = attempts.flatMap(row => {
+      const question = getQuestion(row.questionId);
+      if (!question || question.topic !== template.topic) return [];
+      const mistake = question.distractors.find(d => d.option === row.selectedOption);
+      return [{ seconds: question.estimatedTimeSeconds, mistake }];
+    });
+    const expected = topicAttempts.length
+      ? topicAttempts.reduce((sum, a) => sum + a.seconds, 0) / topicAttempts.length
+      : undefined;
+    const mistake = topicAttempts.find(a => a.mistake?.errorType === topicProfile.errorType)?.mistake
+      ?? topicAttempts.find(a => a.mistake)?.mistake;
+    const actionType = determineNextAction(topicProfile, expected);
+    const lesson = await personalizeLesson(template, topicProfile, actionType, mistake?.misconception ?? null);
     const stored: StoredIntervention = {
       sessionId,
       guidedQuestionId: template.guidedQuestionId,
-      practiceQuestionIds: template.practiceQuestionIds,
+      ...lesson,
       reassessmentQuestionIds: template.reassessmentQuestionIds.slice(
         0,
         REASSESSMENT_QUESTION_COUNT,
@@ -82,7 +96,7 @@ export async function POST(request: Request) {
       id: newId(),
       studentId: student.id,
       topic: body.data.topic,
-      actionType: determineNextAction(topicProfile),
+      actionType,
       contentJson: JSON.stringify(stored),
       masteryBefore: topicProfile.accuracy,
       startedAt: nowIso(),
@@ -96,10 +110,10 @@ export async function POST(request: Request) {
     actionType: intervention.actionType as NextAction,
     conceptLabel: template.conceptLabel,
     content: {
-      explanation: template.explanation,
-      workedExample: template.workedExample,
+      explanation: stored.explanation ?? template.explanation,
+      workedExample: stored.workedExample ?? template.workedExample,
       guidedQuestion: template.guidedQuestion,
-      practice: lookUp(stored.practiceQuestionIds).map(toPracticeItem),
+      practice: lookUp(stored.practiceQuestionIds, stored.generatedPractice).map(toPracticeItem),
       reassessment: lookUp(stored.reassessmentQuestionIds).map(toPracticeItem),
     },
   };

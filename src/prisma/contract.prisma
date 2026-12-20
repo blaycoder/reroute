@@ -2,10 +2,8 @@
 // as plain columns (JSON shapes, enums) are stored as serialized JSON strings
 // or plain strings.
 //
-// There is no Question table: the question bank is code
-// (src/data/question-bank.ts), so answer keys never live in the database and
-// there is nothing to seed. Attempt.questionId is therefore a plain string —
-// attempts must survive question edits.
+// The server bank is mirrored into reroute_private.questions by db:seed.
+// migrations/phase2.sql derives statedConfidence from telemetryJson.
 //
 // Three deliberate choices, all so the app never depends on runtime features
 // that Node 24 (Vercel's newest) doesn't have:

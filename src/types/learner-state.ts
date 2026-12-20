@@ -4,6 +4,8 @@ export type ErrorType = "conceptual" | "procedural" | "application" | "careless"
 export type TimePressureSignal = "none" | "mild" | "severe";
 
 export interface AttemptTelemetry {
+  /** Optional on older attempts and activities without self-reporting. */
+  statedConfidence?: Confidence;
   timeToFirstClickMs: number;
   totalDwellTimeMs: number;
   optionSwitchCount: number;

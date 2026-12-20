@@ -6,6 +6,8 @@ import { jsonError, parseBody } from "@/lib/http";
 import { diagnoseWrongAnswers } from "@/lib/session-diagnosis";
 import type { DiagnosticCompleteResponse } from "@/types/api";
 
+import { DIAGNOSTIC_LENGTH } from "@/lib/diagnostic-router";
+
 const bodySchema = z.object({
   diagnosticId: z.string().min(1),
 });
@@ -32,6 +34,9 @@ export async function POST(request: Request) {
     return jsonError("No attempts recorded for this diagnostic", 404);
   }
 
+  if (attemptCount < DIAGNOSTIC_LENGTH) {
+    return jsonError("Answer all diagnostic questions before finishing", 409);
+  }
   await diagnoseWrongAnswers(session.id);
 
   if (!session.completedAt) {

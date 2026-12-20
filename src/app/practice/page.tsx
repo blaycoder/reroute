@@ -1,5 +1,9 @@
 "use client";
 
+import { MathText } from "@/components/ui/MathText";
+import styles from "@/components/fingerprint/Results.module.css";
+import { LearningPage } from "@/components/ui/LearningPage";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
@@ -59,6 +63,7 @@ export default function PracticePage() {
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [result, setResult] = useState<"correct" | "wrong" | null>(null);
+  const [feedback, setFeedback] = useState("");
   const [timedOutEmpty, setTimedOutEmpty] = useState(false);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -95,13 +100,16 @@ export default function PracticePage() {
           telemetry: pending.telemetry,
         },
       );
-      setTimedOutEmpty(pending.choice === null);
+      setSelected(data.selectedOption);
+      setFeedback(data.feedback);
+      setTimedOutEmpty(data.selectedOption === null);
       setResult(data.correct ? "correct" : "wrong");
       pendingRef.current = null;
     } catch (error) {
       if (error instanceof ApiUnavailableError) {
         setFailed(true);
       } else {
+        pendingRef.current = null;
         showToast({
           variant: "error",
           message: "We couldn't save that answer. Please try again.",
@@ -149,6 +157,7 @@ export default function PracticePage() {
     setIndex((current) => current + 1);
     setSelected(null);
     setResult(null);
+    setFeedback("");
     setTimedOutEmpty(false);
     setFailed(false);
     pendingRef.current = null;
@@ -157,29 +166,26 @@ export default function PracticePage() {
 
   if (phase === "booting") {
     return (
-      <main
-        aria-busy="true"
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="practice" aria-busy="true">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <Skeleton variant="line" className="w-1/2" />
           <Skeleton variant="card" />
           <Skeleton variant="line" />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (items.length === 0) {
     return (
-      <main className="flex min-h-screen flex-col justify-center bg-background px-lg">
+      <LearningPage stage="practice">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <p className="text-body text-textMuted">
             Nothing to practice for this session — moving on.
           </p>
           <Button onClick={finishPractice}>Continue</Button>
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
@@ -191,24 +197,21 @@ export default function PracticePage() {
   const statusText = checking
     ? "Checking…"
     : timedOutEmpty
-      ? "Time's up. Let's look at it together."
+      ? "Time’s up. Here’s the method."
       : result === "correct"
-        ? "Correct."
+        ? "You got it!"
         : result === "wrong"
-          ? "Not quite."
+          ? "Check this step"
           : "";
 
   return (
-    <main className="flex min-h-screen flex-col bg-background px-lg pb-lg pt-xl">
+    <LearningPage stage="practice">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <p className="font-heading text-h3 font-bold text-textPrimary">
-          Reroute<span className="text-primary">.</span>
-        </p>
         <h1 className="mt-lg font-heading text-h2 font-semibold text-textPrimary">
-          Prove it holds.
+          Your turn!
         </h1>
         <p className="mt-xs text-small text-textMuted">
-          {items.length} questions. Same idea as before.
+          Try the same skill on {items.length} fresh {items.length === 1 ? "question" : "questions"}.
         </p>
 
         <div className="mt-xl">
@@ -235,18 +238,19 @@ export default function PracticePage() {
           options={options}
           selectedOption={selected}
           result={result}
-          disabled={checking}
+          disabled={checking || failed}
           onSelect={setSelected}
           telemetryRef={telemetryRef}
         />
 
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-md text-small text-textMuted"
-        >
-          {statusText}
-        </p>
+        <div role="status" aria-live="polite">
+          {result ? (
+            <div className={styles.feedback} data-correct={result === "correct"}>
+              <strong>{statusText}</strong>
+              <MathText text={feedback} className="text-small leading-relaxed" />
+            </div>
+          ) : statusText}
+        </div>
       </div>
 
       <div className="sticky bottom-0 mx-auto w-full max-w-md bg-background pb-lg pt-md">
@@ -259,7 +263,7 @@ export default function PracticePage() {
           />
         ) : result != null ? (
           <Button size="lg" fullWidth onClick={handleNext}>
-            {index + 1 >= items.length ? "Finish" : "Next"}
+            {index + 1 >= items.length ? "Start skill check" : "Next question"}
           </Button>
         ) : (
           <Button
@@ -272,6 +276,6 @@ export default function PracticePage() {
           </Button>
         )}
       </div>
-    </main>
+    </LearningPage>
   );
 }
