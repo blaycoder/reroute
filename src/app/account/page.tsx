@@ -9,7 +9,7 @@ import { Route, ArrowLeft, ArrowRight, Eye, EyeOff, BookOpen, LockKeyhole, Mail 
 import { studentAuth, authEnabled } from "@/lib/auth-client";
 import { apiFetch, clearCache } from "@/lib/api-client";
 
-const preview = process.env.NODE_ENV === "development" && !authEnabled;
+const preview = !authEnabled;
 
 type Mode = "login" | "register" | "forgot" | "reset";
 const titles = { login: "Welcome back", register: "Save your progress", forgot: "Forgot your password?", reset: "Choose a new password" };
@@ -113,8 +113,7 @@ export default function Account() {
       <section className={goal.card} aria-labelledby="account-title">
         <div className={styles.subject}><BookOpen size={17} aria-hidden />ReRoute</div>
         <h2 id="account-title">{profile ? "Welcome back" : titles[mode]}</h2>
-        {!authEnabled && !preview ? <p>Sign-in is being set up. You can still practise as a guest.</p> :
-          profile ? <>
+        {profile ? <>
             <p className="break-words">{signedIn}</p>
             <button className={goal.start} disabled={busy} onClick={() => void run(resume)}>Continue studying <ArrowRight size={18}/></button>
             <button className={styles.link} disabled={busy} onClick={() => void run(async () => {
@@ -128,7 +127,7 @@ export default function Account() {
             {mode !== "reset" && <div>
               <label htmlFor="email">Email address</label>
               <div className={styles.field}><Mail size={19} aria-hidden />
-                <input id="email" required type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} />
+                <input readOnly={preview} id="email" required type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} />
               </div>
             </div>}
             {mode !== "forgot" && <div>
@@ -137,11 +136,11 @@ export default function Account() {
                 {mode === "login" && <button className={styles.link} type="button" onClick={() => switchMode("forgot")}>Forgot password?</button>}
               </div>
               <div className={styles.field}><LockKeyhole size={19} aria-hidden />
-                <input id="password" required type={visible ? "text" : "password"} name="password" minLength={mode === "login" ? 1 : 12} placeholder={mode === "login" ? "Enter your password" : "At least 12 characters"} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                <input readOnly={preview} id="password" required type={visible ? "text" : "password"} name="password" minLength={mode === "login" ? 1 : 12} placeholder={mode === "login" ? "Enter your password" : "At least 12 characters"} autoComplete={mode === "login" ? "current-password" : "new-password"} />
                 <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
               </div>
             </div>}
-            <button disabled={busy || preview} className={goal.start}>{({ login:"Sign in", register:"Create account", forgot:"Send reset link", reset:"Update password" })[mode]}<ArrowRight size={19} aria-hidden /></button>
+            <button type="submit" disabled={busy || preview} className={goal.start}>{({ login:"Sign in", register:"Create account", forgot:"Send reset link", reset:"Update password" })[mode]}<ArrowRight size={19} aria-hidden /></button>
             {!recovery && <>
               <div className={styles.divider}>or</div>
               <button className={styles.google} type="button" disabled={busy || preview} onClick={() => void run(async () => {
@@ -155,7 +154,7 @@ export default function Account() {
             </div>
           </form>}
         <div role="status">{notice && <p>{notice}</p>}</div>
-        {preview && <div role="note" className={styles.note}>Local preview · Account submissions are disabled.</div>}
+        {preview && <div role="note" className={styles.note}>Account submissions are disabled in this preview. You can still practise as a guest.</div>}
       </section>
       {!signedIn && <Link className={styles.guest} href="/onboarding">Practise as a guest without syncing <ArrowRight size={16}/></Link>}
     </div>
