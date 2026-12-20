@@ -94,3 +94,13 @@ export function inferErrorType(
   if (slow || signals.optionSwitchCount >= 2) return "procedural";
   return "application";
 }
+
+/** Only a unique leading error gives enough evidence to override confidence. */
+export function leadingError(tags: (ErrorType | null)[]): ErrorType | null {
+  const counts = new Map<ErrorType, number>();
+  for (const tag of tags) {
+    if (tag) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  const [first, second] = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  return first && first[1] !== second?.[1] ? first[0] : null;
+}

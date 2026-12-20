@@ -37,7 +37,8 @@ export function NextPriorityCard({
         className,
       )}
     >
-      <div className="flex items-center justify-between gap-md">
+      <p className="mb-sm text-small font-semibold text-primary">Next priority</p>
+      <div className="flex flex-wrap items-center justify-between gap-md">
         <h3 className="font-heading text-h3 font-semibold text-textPrimary">
           {topic}
         </h3>
@@ -45,7 +46,7 @@ export function NextPriorityCard({
           Continue
         </Button>
       </div>
-      <p title={reason} className="mt-xs truncate text-small text-textMuted">
+      <p title={reason} className="mt-sm leading-relaxed text-small text-textMuted">
         {reason}
       </p>
     </motion.section>

@@ -29,7 +29,7 @@ export const tokens = {
     elevated: "0 4px 12px rgba(0,0,0,0.08), 0 12px 32px rgba(0,0,0,0.08)",
   },
   typography: {
-    headingFamily: "Poppins, Inter, sans-serif",
+    headingFamily: "Fredoka, Inter, sans-serif",
     bodyFamily: "Inter, sans-serif",
     sizes: { h1: 32, h2: 24, h3: 18, body: 16, small: 14, micro: 12 },
     weights: { regular: 400, medium: 500, semibold: 600, bold: 700 },

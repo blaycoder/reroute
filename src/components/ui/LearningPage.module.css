@@ -1,0 +1,61 @@
+.page {
+  --ink: #123832;
+  --green: #206954;
+  min-height: 100svh;
+  padding: 22px 5% 60px;
+  background: #fffcf3;
+  color: var(--ink);
+}
+.top, .top a, .top span { display: flex; align-items: center; gap: 8px; }
+.top { justify-content: space-between; max-width: 1180px; margin: auto; }
+.top a { font: 700 27px var(--display); letter-spacing: -.025em; }
+.top a svg { color: var(--green); }
+.top span { border-radius: 40px; padding: 9px 16px; font: 600 17px var(--display); }
+.margin { position: fixed; inset: 23% 0 auto; display: flex; justify-content: space-between; padding: 0 9%; pointer-events: none; }
+.margin svg { width: min(12vw,154px); }
+.margin svg:last-child { margin-top: 15vh; }
+.sheet {
+  position: relative;
+  max-width: 624px;
+  margin: clamp(22px,4vh,48px) auto 0;
+  padding: clamp(22px,3vw,38px);
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 30px;
+  box-shadow: 5px 7px var(--ink);
+  overflow-wrap: anywhere;
+}
+.sheet > div { max-width: none; }
+.sheet > :global(.sticky) { background: white; z-index: 2; padding-bottom: max(8px,env(safe-area-inset-bottom)); }
+.sheet :global(.text-textPrimary) { color: var(--ink); }
+.sheet h1 { margin-top: 0; font: 650 clamp(28px,3vw,38px)/1.1 var(--display); letter-spacing: -.025em; }
+.sheet h2 { font-family: var(--display); font-size: 22px; line-height: 1.2; }
+.sheet header > div:first-child p { font: 600 19px var(--display); }
+.sheet header > div:last-child { height: 9px; background: #e2efe7; }
+.sheet header > div:last-child > div { background: var(--green); }
+.sheet section:global(.bg-surface), .sheet details, .sheet li:global(.bg-surface) { background:#f1f8f3; border-radius:20px; box-shadow:none; }
+.sheet :global(.bg-accent) { background: #ffda78; }
+.sheet button:global(.inline-flex) { border-radius: 40px; font: 600 18px var(--display); }
+.sheet button:global(.bg-primary) { background: var(--green); }
+.sheet button[role=radio] { border-radius: 16px; border-width: 2px; min-height: 54px; }
+.sheet button[role=radio] > span:first-child { width: 28px; height:28px; font:600 16px var(--display); color:var(--ink); background:#fff3cf; border:none; }
+.sheet button[aria-checked=true] > span:first-child { background:#ffda78; }
+.sheet fieldset legend { font:600 18px var(--display); }
+.sheet form input { border-radius: 14px; border-width: 2px; }
+.sheet :focus-visible { outline: 3px solid #af5800; outline-offset: 3px; }
+@media (max-width: 1120px) { .margin { padding-inline: 3%; } }
+@media (max-width: 930px) { .margin { display:none; } }
+@media (max-width: 640px) {
+  .page { padding: 16px 12px 36px; }
+  .top { padding-inline: 4px; }
+  .top a { font-size: 22px; gap: 5px; }
+  .top span { padding: 8px 12px; font-size: 15px; }
+  .sheet { padding: 20px 15px; margin-top: 18px; border-radius: 22px; box-shadow: 3px 4px var(--ink); }
+  .sheet section:global(.bg-surface) { padding: 16px; }
+  .sheet button[role=radio] { padding-inline: 10px; gap: 8px; }
+}
+@media (max-height: 580px) { .sheet > :global(.sticky) { position: static; } }
+@media (prefers-reduced-motion:no-preference) {
+  .top span { animation: pop .35s ease-out; }
+}
+@keyframes pop { from { opacity:0; transform: translateY(-5px) rotate(3deg); } }

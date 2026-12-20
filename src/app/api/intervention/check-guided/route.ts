@@ -1,3 +1,4 @@
+import { owns } from "@/lib/student-owner";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getQuestion } from "@/data/question-bank";
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   const intervention = await db.orm.public.Intervention.first({
     id: body.data.interventionId,
   });
-  if (!intervention) return jsonError("Intervention not found", 404);
+  if (!intervention || !(await owns(request, intervention.studentId))) return jsonError("Intervention not found", 404);
 
   const stored = JSON.parse(intervention.contentJson) as StoredIntervention;
   const question = getQuestion(stored.guidedQuestionId);

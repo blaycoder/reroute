@@ -1,3 +1,5 @@
+import type { StoredIntervention } from "@/lib/intervention-content";
+import { leadingError } from "@/lib/rules-engine";
 import { getQuestion } from "@/data/question-bank";
 import { db, newId, nowIso } from "@/lib/db";
 import {
@@ -57,8 +59,17 @@ export async function computeLearnerProfile(
     .orderBy((attempt) => attempt.createdAt.asc())
     .all();
 
+  const interventions = await db.orm.public.Intervention.where({
+    studentId: session.studentId,
+  }).orderBy(row => row.startedAt.desc()).all();
+  const variants = new Map(interventions.map(row => {
+    const saved = JSON.parse(row.contentJson) as StoredIntervention;
+    return [row.id, saved.generatedPractice] as const;
+  }));
+
   const records: AttemptRecord[] = rows.map((row) => {
-    const question = getQuestion(row.questionId);
+    const generated = row.interventionId ? variants.get(row.interventionId) : undefined;
+    const question = generated?.id === row.questionId ? generated : getQuestion(row.questionId);
     const distractor = question?.distractors.find(
       (d) => d.option === row.selectedOption,
     );
@@ -150,13 +161,7 @@ export async function computeLearnerProfile(
 
   // Only finished sessions: generate creates a row up front, so abandoned or
   // reloaded sessions would otherwise appear as bogus "Not yet 0% → 0%" entries.
-  const interventions = await db.orm.public.Intervention.where({
-    studentId: session.studentId,
-  })
-    .where((intervention) => intervention.completedAt.isNotNull())
-    .orderBy((intervention) => intervention.startedAt.desc())
-    .all();
-  const interventionHistory: InterventionRecord[] = interventions.map((i) => ({
+  const interventionHistory: InterventionRecord[] = interventions.filter(i => i.completedAt).map((i) => ({
     topic: i.topic,
     action: i.actionType,
     startedAt: i.startedAt,
@@ -197,24 +202,13 @@ export async function computeLearnerProfile(
 }
 
 /**
- * The topic's error type comes from the AI's read of its wrong answers, and
- * only falls back to the distractor's prior where no diagnosis exists yet.
- * The most common type wins; a tie goes to the most recent.
+ * Only bank and generated distractor tags feed the rules engine.
+ * A tie is inconclusive. Let pace and confidence guide the next action.
  */
 function dominantErrorType(records: AttemptRecord[]): ErrorType | null {
-  const counts = new Map<ErrorType, number>();
-  let dominant: ErrorType | null = null;
-  for (const record of records) {
-    if (record.attempt.correct) continue;
-    const errorType = record.diagnosis?.errorType ?? record.priorErrorType;
-    if (!errorType) continue;
-    const count = (counts.get(errorType) ?? 0) + 1;
-    counts.set(errorType, count);
-    if (dominant === null || count >= (counts.get(dominant) ?? 0)) {
-      dominant = errorType;
-    }
-  }
-  return dominant;
+  return leadingError(records.map(record =>
+    record.attempt.correct ? null : record.priorErrorType
+  ));
 }
 
 /** Prefers a diagnosis where the AI overrode the static mapping, then the surest. */

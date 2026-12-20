@@ -1,5 +1,7 @@
 "use client";
 
+import { LearningPage } from "@/components/ui/LearningPage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -8,7 +10,9 @@ import {
   useRetryCounter,
 } from "@/components/ui/ApiRecovery";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Trophy, RefreshCw } from "lucide-react";
+import { progressTitle, topicTip } from "@/lib/learning-feedback";
+import styles from "@/components/fingerprint/Results.module.css";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useToast } from "@/components/ui/Toast";
 import { ApiUnavailableError, apiFetch, readCached } from "@/lib/api-client";
@@ -134,18 +138,18 @@ export default function ProgressPage() {
     if (savedFingerprint) showFingerprint(savedFingerprint, true);
   };
 
-  const handleContinue = () => {
-    if (!verifyResult?.nextPriorityTopic || !studentId || !fingerprint) return;
+  const openLesson = (topic: string) => {
+    if (!studentId || !fingerprint) return;
     sessionStorage.setItem(
       INTERVENTION_KEY,
-      JSON.stringify({ studentId, topic: verifyResult.nextPriorityTopic }),
+      JSON.stringify({ studentId, topic }),
     );
     router.push("/intervention");
   };
 
   if (failed) {
     return (
-      <main className="flex min-h-screen flex-col justify-center bg-background px-lg">
+      <LearningPage stage="progress">
         <div className="mx-auto w-full max-w-md">
           <ApiRecovery
             retryCount={retries.count}
@@ -153,23 +157,20 @@ export default function ProgressPage() {
             onUseCached={savedFingerprint ? resumeFromSaved : undefined}
           />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (phase === "booting") {
     return (
-      <main
-        aria-busy="true"
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="progress" aria-busy="true">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <Skeleton variant="line" className="w-1/2" />
           <Skeleton variant="card" />
           <Skeleton variant="line" />
           <Skeleton variant="card" />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
@@ -178,44 +179,23 @@ export default function ProgressPage() {
   const before = pct(verifyResult.masteryBefore);
   const after = pct(verifyResult.masteryAfter);
   const nextTopic = verifyResult.nextPriorityTopic;
+  const nextProfile = nextTopic ? fingerprint.byTopic[nextTopic] : undefined;
+  const Icon = verifyResult.improved || after === 100 ? Trophy : RefreshCw;
   const history = fingerprint.interventionHistory ?? [];
 
   return (
-    <main className="flex min-h-screen flex-col bg-background px-lg py-xl">
+    <LearningPage stage="progress">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <p className="font-heading text-h3 font-bold text-textPrimary">
-          Reroute<span className="text-primary">.</span>
-        </p>
         <h1 className="mt-lg font-heading text-h1 font-semibold text-textPrimary">
-          Your journey
+          {progressTitle(verifyResult.masteryBefore, verifyResult.masteryAfter)}
         </h1>
         {usingSaved && <SavedContentNotice className="mt-md self-start" />}
 
-        <Card className="mt-xl">
-          <div className="flex flex-col gap-md">
-            <div className="flex items-center justify-between">
-              <span className="text-small text-textMuted">Target</span>
-              <span className="text-small font-semibold text-textPrimary">
-                Target: {targetScore}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-small text-textMuted">Readiness</span>
-              <span className="text-small font-semibold text-textPrimary">
-                Readiness: {fingerprint.readinessIndex}/100
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-small text-textMuted">Movement</span>
-              <span className="text-small font-semibold text-textPrimary">
-                {before}% → {after}%
-              </span>
-            </div>
-          </div>
-          <p className="mt-md text-micro text-textMuted">
-            Movement reflects {verifyResult.topic} mastery.
-          </p>
-        </Card>
+        <div className={styles.highlight}>
+          <Icon aria-hidden />
+          <p>Your {verifyResult.topic} accuracy {before === after ? `stayed at ${after}%.` : `went from ${before}% to ${after}%.`}
+            This includes your diagnostic, practice and skill check.</p>
+        </div>
 
         <BeforeAfterBar
           className="mt-xl"
@@ -223,6 +203,26 @@ export default function ProgressPage() {
           before={before}
           after={after}
         />
+
+        <dl className={styles.summary}>
+          <div><dt>JAMB goal</dt><dd>{targetScore}/400</dd></div>
+          <div><dt>Readiness</dt><dd>{fingerprint.readinessIndex}/100</dd></div>
+        </dl>
+        <p className={styles.note}>Readiness tracks your Maths practice. It doesn’t predict your JAMB score.</p>
+
+        {!verifyResult.improved && after < 100 && (
+          <Button className="mt-xl" onClick={() => openLesson(verifyResult.topic)}>
+            Try {verifyResult.topic} again
+          </Button>
+        )}
+        {nextTopic && (
+          <NextPriorityCard
+            className="mt-xl"
+            topic={nextTopic}
+            reason={nextProfile ? topicTip(nextProfile) : "Try a worked example on this topic."}
+            onContinue={() => openLesson(nextTopic)}
+          />
+        )}
 
         {history.length > 0 && (
           <section aria-label="Intervention history" className="mt-xl">
@@ -248,7 +248,7 @@ export default function ProgressPage() {
                         entry.improved ? "text-success" : "text-textMuted",
                       )}
                     >
-                      {entry.improved ? "Improved" : "Not yet"}
+                      {entry.improved ? "Improved" : entry.masteryAfter === entry.masteryBefore ? "Steady" : "Review"}
                     </span>
                   </div>
                   <p className="mt-xs text-small text-textMuted">
@@ -260,19 +260,6 @@ export default function ProgressPage() {
           </section>
         )}
 
-        {nextTopic ? (
-          <NextPriorityCard
-            className="mt-xl"
-            topic={nextTopic}
-            reason="You're ready for this one."
-            onContinue={handleContinue}
-          />
-        ) : (
-          <p className="mt-xl text-small text-textMuted">
-            No other topics need attention right now.
-          </p>
-        )}
-
         <Button
           variant="ghost"
           fullWidth
@@ -282,6 +269,6 @@ export default function ProgressPage() {
           See full fingerprint
         </Button>
       </div>
-    </main>
+    </LearningPage>
   );
 }

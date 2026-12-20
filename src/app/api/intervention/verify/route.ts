@@ -1,3 +1,4 @@
+import { owns } from "@/lib/student-owner";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getQuestion } from "@/data/question-bank";
@@ -16,7 +17,7 @@ const bodySchema = z.object({
       z.object({
         questionId: z.string().min(1),
         /** null only when the timer ran out with nothing selected. */
-        selectedOption: z.string().min(1).nullable(),
+        selectedOption: z.enum(["A", "B", "C", "D"]).nullable(),
         telemetry: clientTelemetrySchema,
       }),
     )
@@ -46,11 +47,20 @@ export async function POST(request: Request) {
   const intervention = await db.orm.public.Intervention.first({
     id: body.data.interventionId,
   });
-  if (!intervention) return jsonError("Intervention not found", 404);
+  if (!intervention || !(await owns(request, intervention.studentId))) return jsonError("Intervention not found", 404);
 
   const stored = JSON.parse(intervention.contentJson) as StoredIntervention;
 
-  for (const item of body.data.reassessment) {
+  // Validate the whole submission before writing any of its attempts.
+  const answers = body.data.reassessment;
+  const ids = new Set(answers.map(answer => answer.questionId));
+  if (ids.size !== answers.length || ids.size !== stored.reassessmentQuestionIds.length ||
+      stored.reassessmentQuestionIds.some(id => !ids.has(id) || !getQuestion(id)) ||
+      answers.some(answer => !answer.selectedOption && !answer.telemetry.timedOut)) {
+    return jsonError("Submit each assigned reassessment question exactly once", 400);
+  }
+
+  for (const item of answers) {
     const question = getQuestion(item.questionId);
     if (!question || !stored.reassessmentQuestionIds.includes(question.id)) {
       return jsonError("Reassessment question not found", 404);

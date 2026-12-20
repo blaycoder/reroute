@@ -28,6 +28,14 @@ const CONFIDENCE_SCORE: Record<Confidence, number> = {
   low: 0,
 };
 
+function meanConfidence(attempts: Attempt[]): number {
+  const total = attempts.reduce((sum, attempt) => {
+    const level = attempt.telemetry.statedConfidence ?? attempt.inferredConfidence;
+    return sum + CONFIDENCE_SCORE[level];
+  }, 0);
+  return total / attempts.length;
+}
+
 /**
  * confidenceCalibration = accuracy - mean confidence score.
  * Negative = overconfident (confidence above demonstrated accuracy);
@@ -37,10 +45,7 @@ export function computeConfidenceCalibration(attempts: Attempt[]): number {
   if (attempts.length === 0) return 0;
   const accuracy =
     attempts.filter((a) => a.correct).length / attempts.length;
-  const score =
-    attempts.reduce((sum, a) => sum + CONFIDENCE_SCORE[a.inferredConfidence], 0) /
-    attempts.length;
-  return accuracy - score;
+  return accuracy - meanConfidence(attempts);
 }
 
 /**
@@ -134,9 +139,7 @@ export function computeTopicProfile(
   const avgSpeedSeconds =
     attempts.reduce((sum, a) => sum + a.responseTimeSeconds, 0) /
     attempts.length;
-  const confidenceScore =
-    attempts.reduce((sum, a) => sum + CONFIDENCE_SCORE[a.inferredConfidence], 0) /
-    attempts.length;
+  const confidenceScore = meanConfidence(attempts);
 
   return {
     accuracy,

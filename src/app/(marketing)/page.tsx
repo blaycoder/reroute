@@ -1,26 +1,76 @@
+import { availablePractice } from "@/data/available-practice";
+import Warmup from "./Warmup";
 import Link from "next/link";
-import { cn, FOCUS_RING } from "@/design/utils";
+import { ArrowRight, Route, GraduationCap, CircleArrowDown, ScanSearch, NotebookPen, ChartNoAxesCombined, Plus } from "lucide-react";
+import styles from "./landing.module.css";
+
+
+export const metadata = {
+  title: "ReRoute | Find your next study move",
+  description: "Discover where you get stuck, practise one skill at a time and see what clicks.",
+};
+
+const steps = [
+  [NotebookPen, "Try questions", "Take your time with each question. After you answer, tell us how confident you feel."],
+  [ScanSearch, "Find your focus", "See how you answered, where you slowed down and which topic to tackle first."],
+  [ChartNoAxesCombined, "Practise and check", "Follow a worked example, try it yourself and compare your results on a fresh set of questions."],
+] as const;
+
+const questions = [
+  ["Which subjects can I practise?", `Available now: ${availablePractice.join(", ")}.`],
+  ["What if I keep getting the same question wrong?", "ReRoute helps you spot where you got stuck. Work through an example step by step, then try a similar question on your own."],
+  ["Will this predict my exam score?", "No. Your Readiness Index reflects how you did in practice. Use it to guide your revision, not to predict your exam result."],
+  ["What do I need to get started?", "Keep a pen and paper handy and think about the score you want to reach. You can start without creating an account."],
+];
+
+function Start({ compact = false }) {
+  return <Link className={styles.start} href="/onboarding">{compact ? "Get started" : "Try questions"} <ArrowRight size={19} aria-hidden /></Link>;
+}
 
 export default function MarketingPage() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-background p-xl">
-      <h1 className="font-heading text-h1 font-bold tracking-tight text-textPrimary">
-        Reroute
-      </h1>
-      <p className="mt-md max-w-md text-center text-body leading-relaxed text-textMuted">
-        Diagnosis-first AI learning for JAMB Mathematics.
-      </p>
-      {/* A real link, not <Button>: Button renders a <button>, and navigation
-          should stay a working anchor. Classes mirror Button's primary/lg style. */}
-      <Link
-        href="/onboarding"
-        className={cn(
-          "mt-xl inline-flex min-h-xxxl w-full max-w-md items-center justify-center rounded-md bg-primary px-xl text-body font-medium text-surface transition duration-micro ease-out hover:shadow-card active:scale-[0.98] active:shadow-subtle",
-          FOCUS_RING,
-        )}
-      >
-        Start onboarding
-      </Link>
-    </main>
+    <div className={styles.page} id="top">
+      <header>
+        <a className={styles.brand} href="#top"><Route aria-hidden size={32} />ReRoute</a>
+        <nav aria-label="Main"><a href="#warmup">Try a question</a><a href="#how">How it works</a><a href="#faq">FAQs</a></nav>
+        <Link className={styles.start} href="/account">My account</Link>
+      </header>
+      <main>
+        <section className={styles.hero}>
+          <div>
+            <span className={styles.tag}><GraduationCap size={20} aria-hidden />Personalised exam prep</span>
+            <h1>Get unstuck.<br /><em>Find your focus.<svg viewBox="0 0 400 20" aria-hidden><path d="M5 14Q164 -3 394 10Q180 6 54 18" /></svg></em></h1>
+            <p>Same mock score. Again? ReRoute helps you spot what’s tripping you up, practise that skill and see what finally clicks.</p>
+            <div className={styles.actions}><Start /><a href="#warmup"><CircleArrowDown size={21} aria-hidden />Try a sample</a></div>
+          </div>
+          <div className={styles.art} aria-hidden />
+        </section>
+        <Warmup />
+        <section id="how" className={styles.how}>
+          <h2>From “I’m lost” to “I’ve got this”</h2>
+          <div className={styles.steps}>
+            {steps.map(([Icon, title, description], i) => (
+              <article key={title}><div><Icon size={26} aria-hidden />Step 0{i + 1}</div><h3>{title}</h3><p>{description}</p></article>
+            ))}
+          </div>
+        </section>
+        <section className={styles.faq} id="faq">
+          <h2>Before you start</h2>
+          {questions.map(([title, answer]) => <details key={title}><summary>{title}<Plus size={22} aria-hidden /></summary><p>{answer}</p></details>)}
+          <Start />
+        </section>
+      </main>
+      <footer className={styles.footer}>
+        <div>
+          <div>
+            <a className={styles.brand} href="#top"><Route aria-hidden size={32} />ReRoute</a>
+            <p>A study buddy for the bits that haven’t clicked yet.</p>
+          </div>
+          <div><h3>Explore</h3><a href="#warmup">Sample questions</a><a href="#how">How it works</a><a href="#faq">FAQs</a></div>
+          <div><h3>Study now</h3><Link href="/onboarding">Start practising <ArrowRight size={17} aria-hidden /></Link><p>Learn at your own pace</p></div>
+        </div>
+        <div><small>© {new Date().getFullYear()} ReRoute</small><a href="#top">Back to top ↑</a></div>
+      </footer>
+    </div>
   );
 }

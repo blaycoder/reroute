@@ -4,7 +4,7 @@
 // generateText NEVER throws and NEVER logs the key: it returns null on any
 // failure (missing key, network error, non-200, timeout, empty body), and
 // callers fall back to deterministic content. With no keys configured every
-// route still works — the LLM only ever adds a diagnosis, never the math.
+// route still works — the server always owns grading and the mathematical answer key.
 
 export interface LlmRequest {
   system: string;
@@ -19,7 +19,7 @@ export interface LlmResponse {
 }
 
 /** One deadline for the whole call, shared across providers. */
-export const LLM_TIMEOUT_MS = 6_000;
+export const LLM_TIMEOUT_MS = 14_000;
 
 interface ProviderConfig {
   name: "openai" | "zhipu";
@@ -43,7 +43,7 @@ function resolveProviders(): ProviderConfig[] {
       name: "zhipu",
       apiKey: process.env.ZHIPU_API_KEY,
       url: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
-      model: process.env.ZHIPU_MODEL ?? "glm-4-flash",
+      model: process.env.ZHIPU_MODEL ?? "glm-4.5-flash",
     });
   }
   return providers;
@@ -65,6 +65,9 @@ export async function generateText(
         },
         body: JSON.stringify({
           model: provider.model,
+          ...(provider.name === "zhipu" && provider.model === "glm-4.5-flash"
+            ? { thinking: { type: "disabled" } } : {}),
+          response_format: { type: "json_object" },
           messages: [
             { role: "system", content: request.system },
             { role: "user", content: request.user },

@@ -1,3 +1,4 @@
+import { owns } from "@/lib/student-owner";
 import { NextResponse } from "next/server";
 import { pickPriorityTopic } from "@/lib/compute-profile";
 import { db } from "@/lib/db";
@@ -13,13 +14,13 @@ import type {
 // Returns the learner's fingerprint, read from the profile computed out of
 // their own attempts (see computeLearnerProfile). Nothing here is seeded.
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: { studentId: string } },
 ) {
   const row = await db.orm.public.LearnerProfile.where({
     studentId: params.studentId,
   }).first();
-  if (!row) {
+  if (!row || !(await owns(request, params.studentId))) {
     return jsonError(
       "No learner profile yet — complete a diagnostic first",
       404,

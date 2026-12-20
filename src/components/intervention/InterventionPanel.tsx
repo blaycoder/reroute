@@ -51,6 +51,7 @@ export function InterventionPanel({
       className={cn("flex flex-col gap-lg", className)}
     >
       <div className="animate-fade-up">
+        <h2 className="mb-sm">The big idea</h2>
         <MathText
           text={explanation}
           className="text-body leading-relaxed text-textPrimary"
@@ -58,9 +59,10 @@ export function InterventionPanel({
       </div>
 
       <div
-        className="animate-fade-up rounded-md bg-surfaceMuted p-lg"
+        className="animate-fade-up rounded-md bg-[#fff4d5] p-lg"
         style={{ animationDelay: `${STAGGER_MS}ms` }}
       >
+        <h2 className="mb-sm">See it in action</h2>
         <MathText
           text={workedExample}
           className="text-small leading-relaxed text-textPrimary"
@@ -73,7 +75,7 @@ export function InterventionPanel({
         style={{ animationDelay: `${STAGGER_MS * 2}ms` }}
       >
         <p className="text-body font-medium text-textPrimary">
-          Before I show you anything, try this.
+          Give it a shot.
         </p>
         <MathText text={guidedQuestion} className="text-body text-textPrimary" />
         <label htmlFor="guided-response" className="text-micro text-textMuted">
@@ -125,14 +127,14 @@ export function InterventionPanel({
                 />
               </svg>
               <p className="text-body font-medium text-textPrimary">
-                That&apos;s the move. Now let&apos;s prove it holds.
+                You got it! Ready for a little practice?
               </p>
             </div>
           )}
           {checkResult === "wrong" && (
             <div className="flex flex-col gap-xs">
               <p className="text-body font-medium text-textPrimary">
-                Close. Here&apos;s the exact spot where it slips.
+                Not quite. Take another look.
               </p>
               {hint && (
                 <p className="text-small leading-relaxed text-textMuted">

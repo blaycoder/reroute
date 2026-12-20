@@ -1,5 +1,7 @@
 "use client";
 
+import { LearningPage } from "@/components/ui/LearningPage";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -80,6 +82,7 @@ export default function InterventionPage() {
   );
 
   useEffect(() => {
+    if (requestRef.current) return;
     const raw = sessionStorage.getItem(INTERVENTION_KEY);
     if (!raw) {
       router.replace("/fingerprint");
@@ -143,7 +146,7 @@ export default function InterventionPage() {
 
   if (failed) {
     return (
-      <main className="flex min-h-screen flex-col justify-center bg-background px-lg">
+      <LearningPage stage="intervention">
         <div className="mx-auto w-full max-w-md">
           <ApiRecovery
             message="We couldn't load your lesson. Check your connection and try again."
@@ -152,34 +155,28 @@ export default function InterventionPage() {
             onUseCached={savedLesson ? resumeFromSaved : undefined}
           />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   if (phase === "booting" || !generate) {
     return (
-      <main
-        aria-busy="true"
-        className="flex min-h-screen flex-col justify-center bg-background px-lg"
-      >
+      <LearningPage stage="intervention" aria-busy="true">
         <div className="mx-auto flex w-full max-w-md flex-col gap-lg">
           <Skeleton variant="line" className="w-3/4" />
           <Skeleton variant="line" />
           <Skeleton variant="card" />
           <Skeleton variant="line" />
         </div>
-      </main>
+      </LearningPage>
     );
   }
 
   return (
-    <main className="flex min-h-screen flex-col bg-background px-lg pb-xl pt-xl">
+    <LearningPage stage="intervention">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
-        <p className="font-heading text-h3 font-bold text-textPrimary">
-          Reroute<span className="text-primary">.</span>
-        </p>
         <h1 className="mt-xl font-heading text-h1 font-semibold leading-tight text-textPrimary">
-          Let&apos;s fix {generate.conceptLabel}.
+          Let’s unpack {generate.conceptLabel}.
         </h1>
         {usingSaved && <SavedContentNotice className="mt-md self-start" />}
 
@@ -202,6 +199,6 @@ export default function InterventionPage() {
           </Button>
         </div>
       )}
-    </main>
+    </LearningPage>
   );
 }

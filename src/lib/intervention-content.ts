@@ -1,11 +1,13 @@
 import type { PracticeItem } from "@/types/api";
 import type { Question } from "@/types/question";
 
-// What an Intervention row's contentJson holds. Only ids: the questions live in
-// the question bank, so answer keys are never copied into the database.
+// Server-only snapshot. Expose questions exclusively through toPracticeItem.
 export interface StoredIntervention {
   /** The diagnostic session this intervention's attempts count toward. */
   sessionId: string;
+  explanation?: string;
+  workedExample?: string;
+  generatedPractice?: Question;
   guidedQuestionId: string;
   practiceQuestionIds: string[];
   reassessmentQuestionIds: string[];

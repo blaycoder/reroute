@@ -12,7 +12,7 @@ export interface Distractor {
   option: string;
   /** Named misconception, e.g. "Sign error on the constant". */
   misconception: string;
-  /** The deterministic prior for this wrong answer; the AI may override it. */
+  /** Fixed error category for this distractor. */
   errorType: ErrorType;
   explanation: string;
 }

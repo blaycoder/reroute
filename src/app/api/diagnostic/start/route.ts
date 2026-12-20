@@ -1,3 +1,4 @@
+import { accountId, newGuest, owns } from "@/lib/student-owner";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, newId, nowIso } from "@/lib/db";
@@ -27,8 +28,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const account = await accountId(request);
+  if (!account && request.headers.has("authorization")) return jsonError("Sign in again", 401);
+  const guest = newGuest();
   let studentId: string;
-  if (body.data.studentId) {
+  if (body.data.studentId || account) {
+    if (!body.data.studentId || !(account ? account === body.data.studentId : await owns(request, body.data.studentId))) {
+      return jsonError("Start from your student profile", 403);
+    }
     const existing = await db.orm.public.Student.first({ id: body.data.studentId });
     if (!existing) return jsonError("Student not found", 404);
     const subjects = JSON.parse(existing.subjects) as string[];
@@ -43,7 +50,7 @@ export async function POST(request: Request) {
     studentId = updated.id;
   } else {
     const created = await db.orm.public.Student.create({
-      id: newId(),
+      id: guest.id,
       targetScore: body.data.targetScore,
       subjects: JSON.stringify([body.data.subject]),
       createdAt: nowIso(),
@@ -62,5 +69,10 @@ export async function POST(request: Request) {
   if (!progress) return jsonError("Could not start the diagnostic", 500);
 
   const payload: DiagnosticStartResponse = progress;
-  return NextResponse.json(payload);
+  const response = NextResponse.json({
+    ...payload,
+    questions: progress.question ? [progress.question] : [],
+  }, { status: 201 });
+  if (!body.data.studentId) guest.attach(response);
+  return response;
 }

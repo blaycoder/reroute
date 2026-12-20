@@ -1,10 +1,9 @@
 import type { NextAction } from "@/lib/rules-engine";
-import type { AttemptTelemetry, LearnerState } from "./learner-state";
+import type { AttemptTelemetry, Confidence, LearnerState } from "./learner-state";
 import type { Question } from "./question";
 
 // Wire contracts for the API routes. Answer keys and distractor metadata
-// NEVER appear in any request/response here — the client only ever sends an
-// option letter and receives sanitized content.
+// NEVER appear in any request/response here — students receive sanitized question previews.
 
 export interface ApiError {
   error: string;
@@ -15,7 +14,7 @@ export interface ApiError {
  * What the browser sends. `timePressureSignal` is derived on the server from
  * the raw timing, so a client can't spoof it.
  */
-export type ClientTelemetry = Omit<AttemptTelemetry, "timePressureSignal">;
+export type ClientTelemetry = Omit<AttemptTelemetry, "timePressureSignal" | "statedConfidence">;
 
 // ---------------------------------------------------------------------------
 // POST /api/diagnostic/start · GET /api/diagnostic/[diagnosticId]
@@ -63,8 +62,8 @@ export type DiagnosticStartResponse = DiagnosticProgress;
 export interface DiagnosticAnswerRequest {
   diagnosticId: string;
   questionId: string;
-  /** null only when the timer ran out with nothing selected. */
-  selectedOption: string | null;
+  selectedOption: string;
+  confidence: Confidence;
   telemetry: ClientTelemetry;
 }
 
@@ -155,6 +154,8 @@ export interface InterventionCheckPracticeRequest {
 
 export interface InterventionCheckPracticeResponse {
   correct: boolean;
+  selectedOption: string | null;
+  feedback: string;
 }
 
 // ---------------------------------------------------------------------------

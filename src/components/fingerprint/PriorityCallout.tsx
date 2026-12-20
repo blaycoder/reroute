@@ -65,14 +65,14 @@ export function PriorityCallout({
       className={cn("rounded-md bg-surface p-xl", className)}
     >
       <span className="inline-flex items-center rounded-pill bg-accent px-sm py-1 text-micro font-semibold text-textPrimary">
-        Biggest opportunity
+        {impact === 0 ? "Keep practising" : "Your biggest opportunity"}
       </span>
       <h2 className="mt-md font-heading text-h2 font-semibold text-textPrimary">
         {topic}
       </h2>
       <p className="mt-xs text-body text-textPrimary">{misconception}</p>
       <p className="mt-sm text-small leading-relaxed text-textMuted">{reason}</p>
-      <div className="mt-lg flex items-center justify-between gap-md">
+      <div className="mt-lg flex flex-wrap items-center justify-between gap-md">
         <span className="rounded-pill bg-surfaceMuted px-sm py-1 text-micro font-semibold text-success">
           Priority: {priorityLabel(impact)}
         </span>
