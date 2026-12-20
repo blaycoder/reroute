@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 const steps = [
-  [NotebookPen, "Try 12 questions", "Take your time with each question. After you answer, tell us how confident you feel."],
+  [NotebookPen, "Try questions", "Take your time with each question. After you answer, tell us how confident you feel."],
   [ScanSearch, "Find your focus", "See how you answered, where you slowed down and which topic to tackle first."],
   [ChartNoAxesCombined, "Practise and check", "Follow a worked example, try it yourself and compare your results on a fresh set of questions."],
 ] as const;
@@ -24,7 +24,7 @@ const questions = [
 ];
 
 function Start({ compact = false }) {
-  return <Link className={styles.start} href="/onboarding">{compact ? "Get started" : "Try 12 questions"} <ArrowRight size={19} aria-hidden /></Link>;
+  return <Link className={styles.start} href="/onboarding">{compact ? "Get started" : "Try questions"} <ArrowRight size={19} aria-hidden /></Link>;
 }
 
 export default function MarketingPage() {
@@ -67,7 +67,7 @@ export default function MarketingPage() {
             <p>A study buddy for the bits that haven’t clicked yet.</p>
           </div>
           <div><h3>Explore</h3><a href="#warmup">Sample questions</a><a href="#how">How it works</a><a href="#faq">FAQs</a></div>
-          <div><h3>Study now</h3><Link href="/onboarding">Start practising <ArrowRight size={17} aria-hidden /></Link><p>12 questions at your pace</p></div>
+          <div><h3>Study now</h3><Link href="/onboarding">Start practising <ArrowRight size={17} aria-hidden /></Link><p>Learn at your own pace</p></div>
         </div>
         <div><small>© {new Date().getFullYear()} ReRoute</small><a href="#top">Back to top ↑</a></div>
       </footer>
